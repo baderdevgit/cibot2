@@ -56,7 +56,7 @@ void loop() {
     // FIRST TRIGGER: Run the full lighter-down sequence
     Serial.println("IR sensor triggered! Running first part...");
 
-    cigServo.write(10);
+    cigServo.write(5);
     delay(500);
     lighterBaseServo.write(140);
     delay(750);
@@ -64,13 +64,21 @@ void loop() {
     delay(250);
     taserServo.write(0);
     delay(1000);
-
     lighterServo.write(lighter_down_pos);
     delay(500);
+
+    // Turn ON relay servo and keep it ON until IR clears
     taserRelayServo.write(180);
-    delay(1000);
-    lighterServo.write(lighter_up_pos);
+    Serial.println("Relay ON - waiting for IR sensor to clear...");
+    while (digitalRead(irPin) == LOW) { 
+      delay(50); // small delay to avoid busy looping
+    }
+
+    Serial.println("IR sensor cleared! Turning relay OFF and resetting...");
     taserRelayServo.write(90);
+
+    // Reset sequence
+    lighterServo.write(lighter_up_pos);
     delay(250);
     taserServo.write(175);
     delay(250);
@@ -79,15 +87,7 @@ void loop() {
     lighterBaseServo.write(0);
     delay(500);
 
-    objectPreviouslyDetected = true;
-    atX = !atX; // Flip state
-  }
-
-  if (!objectDetected && objectPreviouslyDetected) {
-    // SECOND TRIGGER: Object left — run cigServo reset only
-    Serial.println("IR sensor cleared! Running second part...");
     cigServo.write(155);
-
     firstCycleDone = true; // Disable any further triggering
   }
 }
